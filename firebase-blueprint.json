@@ -1,0 +1,360 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered student or administrator account profile stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication user UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the student or administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified account email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "admin"],
+          "description": "Access control role for CampusPulse."
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Academic department or campus operations division."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user profile was created."
+        }
+      },
+      "required": ["uid", "name", "email", "role", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted role-based access control document granting administrator privileges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the verified administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Email of the verified administrator."
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "CampusReport": {
+      "title": "CampusReport",
+      "description": "Student-submitted campus infrastructure issue report enriched with Gemini AI analysis and explainable priority scoring.",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching the Firestore document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the student who submitted the report."
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Name of the reporting student."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 150,
+          "description": "Concise issue title."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 2500,
+          "description": "Detailed description of the campus issue."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Wi-Fi & Internet",
+            "Classroom Maintenance",
+            "Lab Equipment",
+            "Water Supply",
+            "Electricity",
+            "Canteen Overcrowding",
+            "Cleanliness & Sanitation",
+            "Other Infrastructure"
+          ],
+          "description": "Primary issue category."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Campus building, room, or area where the issue occurs."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"],
+          "description": "Reporter-assessed issue severity."
+        },
+        "affectedPeople": {
+          "type": "number",
+          "description": "Estimated number of affected students or staff (0 if not specified, up to 50000)."
+        },
+        "aiCategory": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Category identified by Gemini or Rule-Based Analysis."
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Concise generated summary of the report."
+        },
+        "aiMainProblem": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Core root problem extracted from the report."
+        },
+        "aiUrgency": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"],
+          "description": "Urgency estimated by Gemini or Rule-Based Analysis."
+        },
+        "urgencyReason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Clear reason explaining why the estimated urgency level was assigned."
+        },
+        "aiReasoning": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Explanation supporting urgency and categorization."
+        },
+        "suggestedDepartment": {
+          "type": "string",
+          "enum": [
+            "Unassigned",
+            "IT",
+            "Electrical",
+            "Plumbing",
+            "Maintenance",
+            "Lab Technical",
+            "Housekeeping",
+            "Canteen",
+            "Other"
+          ],
+          "description": "Responsible campus department recommended by Gemini AI or Rule-Based Analysis."
+        },
+        "proposedSolution": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Practical problem-specific solution overview grounded in the reported issue."
+        },
+        "expectedNextAction": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Concrete immediate next action expected from the assigned campus department."
+        },
+        "suggestedActions": {
+          "type": "array",
+          "description": "Up to 8 practical recommended actions for campus administrators."
+        },
+        "possibleDuplicate": {
+          "type": "boolean",
+          "description": "Whether this report may overlap with existing campus reports."
+        },
+        "duplicateReason": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Reason why a potential duplicate was flagged or cleared."
+        },
+        "analysisSource": {
+          "type": "string",
+          "enum": ["gemini", "rule-fallback"],
+          "description": "Indicates whether analysis came from Gemini AI or Rule-Based Analysis."
+        },
+        "analysisProvider": {
+          "type": "string",
+          "enum": ["Gemini AI", "Rule-Based Analysis", "RULE-BASED FALLBACK", "Pending"],
+          "description": "Explicit provider label distinguishing Gemini AI from Rule-Based Analysis."
+        },
+        "analysisStatus": {
+          "type": "string",
+          "enum": ["Pending", "Processing", "Gemini Completed", "Fallback Completed", "Failed"],
+          "description": "Lifecycle status of automated report analysis."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Concise generated problem summary."
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"],
+          "description": "Estimated urgency level from Gemini or rule-based analysis."
+        },
+        "keywords": {
+          "type": "array",
+          "description": "Up to 8 important keywords extracted from the report."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"],
+          "description": "Final priority level calculated by the explainable priority engine."
+        },
+        "priorityScore": {
+          "type": "number",
+          "description": "Numeric priority score from 0 to 100."
+        },
+        "priorityReason": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Human-readable explanation of the priority decision."
+        },
+        "priorityReasons": {
+          "type": "array",
+          "description": "Explainable scoring factors behind the calculated priority (up to 8 entries)."
+        },
+        "analyzedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when report analysis completed."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Under Review", "Assigned", "In Progress", "Resolved", "Rejected"],
+          "description": "Current resolution workflow status."
+        },
+        "assignedDepartment": {
+          "type": "string",
+          "enum": [
+            "Unassigned",
+            "IT",
+            "Electrical",
+            "Plumbing",
+            "Maintenance",
+            "Lab Technical",
+            "Housekeeping",
+            "Canteen",
+            "Other"
+          ],
+          "description": "Campus operations department assigned by an administrator to resolve the report."
+        },
+        "adminFeedback": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Administrator feedback and guidance visible to the reporting student."
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Administrator resolution note or technical completion details."
+        },
+        "statusHistory": {
+          "type": "array",
+          "description": "Chronological audit trail (up to 20 entries) recording status, assigned department, actor, note, and ISO timestamp."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was last updated."
+        }
+      },
+      "required": [
+        "reportId",
+        "userId",
+        "reporterName",
+        "title",
+        "description",
+        "category",
+        "location",
+        "severity",
+        "affectedPeople",
+        "aiCategory",
+        "aiSummary",
+        "aiMainProblem",
+        "aiUrgency",
+        "aiReasoning",
+        "suggestedActions",
+        "possibleDuplicate",
+        "duplicateReason",
+        "analysisSource",
+        "priority",
+        "priorityScore",
+        "priorityReasons",
+        "status",
+        "resolutionNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profile documents containing role metadata and contact email, strictly isolated to owner or verified administrators."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Trusted administrator access registry. Only verified administrators can read or modify."
+    },
+    "/reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/CampusReport"
+      },
+      "description": "Campus infrastructure reports submitted by verified students and triaged by verified administrators."
+    }
+  }
+}

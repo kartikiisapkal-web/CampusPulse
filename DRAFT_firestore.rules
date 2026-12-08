@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Primitive Helpers (Zero-Trust & Denial-of-Wallet Order)
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'kartikiisapkal715@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // =========================================================================
+    // Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // Engineered to stay well below Firestore's 1,000-expression runtime cap
+    // while enforcing strict schema, type, size, ownership, and RBAC rules.
+    // =========================================================================
+
+    function isValidLevel(val) {
+      return val in ['Low', 'Medium', 'High', 'Critical'];
+    }
+
+    function isValidStatus(val) {
+      return val in ['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved', 'Rejected', 'Pending'];
+    }
+
+    function isValidDepartment(val) {
+      return val in ['Unassigned', 'IT', 'Electrical', 'Plumbing', 'Maintenance', 'Lab Technical', 'Housekeeping', 'Canteen', 'Other'];
+    }
+
+    function isValidUserProfile(d, userId) {
+      let keys = d.keys();
+      return keys.hasAll(['uid', 'name', 'email', 'role', 'createdAt'])
+        && keys.hasOnly(['uid', 'name', 'email', 'role', 'department', 'createdAt'])
+        && d.uid == userId
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 100
+        && d.email is string && d.email.size() >= 3 && d.email.size() <= 254
+        && d.role in ['student', 'admin']
+        && (!('department' in d) || (d.department is string && d.department.size() <= 100))
+        && d.createdAt is timestamp;
+    }
+
+    function isValidAdminRecord(d, adminId) {
+      let keys = d.keys();
+      return keys.hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && keys.hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && d.uid == adminId
+        && d.email is string && d.email.size() >= 3 && d.email.size() <= 254
+        && isValidId(d.grantedBy)
+        && d.createdAt is timestamp;
+    }
+
+    function isValidHistoryEntry(e) {
+      return e is map
+        && e.keys().hasOnly(['status', 'department', 'note', 'updatedBy', 'timestamp'])
+        && isValidStatus(e['status'])
+        && isValidDepartment(e['department'])
+        && e['note'] is string && e['note'].size() <= 300
+        && e['updatedBy'] is string && e['updatedBy'].size() <= 100
+        && e['timestamp'] is string && e['timestamp'].size() <= 40;
+    }
+
+    function isValidCampusReport(d, reportId) {
+      let keys = d.keys();
+      return keys.hasAll([
+          'reportId', 'userId', 'reporterName', 'title', 'description',
+          'category', 'location', 'severity', 'affectedPeople',
+          'priority', 'priorityScore', 'status', 'resolutionNote', 'createdAt', 'updatedAt'
+        ])
+        && keys.hasOnly([
+          'reportId', 'userId', 'reporterName', 'title', 'description',
+          'category', 'location', 'severity', 'affectedPeople',
+          'aiCategory', 'aiSummary', 'aiMainProblem', 'aiUrgency', 'urgencyReason', 'aiReasoning',
+          'suggestedDepartment', 'proposedSolution', 'expectedNextAction',
+          'suggestedActions', 'possibleDuplicate', 'duplicateReason', 'analysisSource',
+          'analysisProvider', 'analysisStatus', 'summary', 'urgency', 'keywords',
+          'priority', 'priorityScore', 'priorityReason', 'priorityReasons', 'analyzedAt',
+          'status', 'assignedDepartment', 'adminFeedback', 'resolutionNote', 'statusHistory',
+          'createdAt', 'updatedAt'
+        ])
+        && d.reportId == reportId
+        && d.userId is string && d.userId.size() <= 128
+        && d.reporterName is string && d.reporterName.size() <= 100
+        && d.title is string && d.title.size() >= 5 && d.title.size() <= 150
+        && d.description is string && d.description.size() >= 15 && d.description.size() <= 2500
+        && d.category in [
+          'Wi-Fi & Internet', 'Classroom Maintenance', 'Lab Equipment', 'Water Supply',
+          'Electricity', 'Canteen Overcrowding', 'Cleanliness & Sanitation', 'Other Infrastructure'
+        ]
+        && d.location is string && d.location.size() >= 2 && d.location.size() <= 120
+        && isValidLevel(d.severity)
+        && d.affectedPeople is number && d.affectedPeople >= 0 && d.affectedPeople <= 50000
+        && d.aiCategory is string && d.aiCategory.size() <= 80
+        && d.aiSummary is string && d.aiSummary.size() <= 600
+        && d.aiMainProblem is string && d.aiMainProblem.size() <= 300
+        && isValidLevel(d.aiUrgency)
+        && (!('urgencyReason' in d) || (d.urgencyReason is string && d.urgencyReason.size() <= 500))
+        && d.aiReasoning is string && d.aiReasoning.size() <= 1000
+        && (!('suggestedDepartment' in d) || isValidDepartment(d.suggestedDepartment))
+        && (!('proposedSolution' in d) || (d.proposedSolution is string && d.proposedSolution.size() <= 600))
+        && (!('expectedNextAction' in d) || (d.expectedNextAction is string && d.expectedNextAction.size() <= 500))
+        && d.suggestedActions is list && d.suggestedActions.size() <= 8
+        && (d.suggestedActions.size() == 0 || (d.suggestedActions[0] is string && d.suggestedActions[0].size() <= 300))
+        && d.possibleDuplicate is bool
+        && d.duplicateReason is string && d.duplicateReason.size() <= 300
+        && d.analysisSource in ['gemini', 'rule-fallback']
+        && (!('analysisProvider' in d) || d.analysisProvider in ['Gemini AI', 'Rule-Based Analysis', 'RULE-BASED FALLBACK', 'Pending'])
+        && (!('analysisStatus' in d) || d.analysisStatus in ['Pending', 'Processing', 'Gemini Completed', 'Fallback Completed', 'Failed'])
+        && (!('summary' in d) || (d.summary is string && d.summary.size() <= 600))
+        && (!('urgency' in d) || isValidLevel(d.urgency))
+        && (!('keywords' in d) || (d.keywords is list && d.keywords.size() <= 8 && (d.keywords.size() == 0 || (d.keywords[0] is string && d.keywords[0].size() <= 60))))
+        && isValidLevel(d.priority)
+        && d.priorityScore is number && d.priorityScore >= 0 && d.priorityScore <= 100
+        && (!('priorityReason' in d) || (d.priorityReason is string && d.priorityReason.size() <= 600))
+        && d.priorityReasons is list && d.priorityReasons.size() <= 8
+        && (d.priorityReasons.size() == 0 || (d.priorityReasons[0] is string && d.priorityReasons[0].size() <= 300))
+        && (!('analyzedAt' in d) || d.analyzedAt is timestamp)
+        && isValidStatus(d.status)
+        && (!('assignedDepartment' in d) || isValidDepartment(d.assignedDepartment))
+        && (!('adminFeedback' in d) || (d.adminFeedback is string && d.adminFeedback.size() <= 1500))
+        && d.resolutionNote is string && d.resolutionNote.size() <= 1500
+        && (!('statusHistory' in d) || (
+          d.statusHistory is list
+          && d.statusHistory.size() >= 1
+          && d.statusHistory.size() <= 20
+          && isValidHistoryEntry(d.statusHistory[d.statusHistory.size() - 1])
+        ))
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    function isValidInitialReport(d) {
+      return d.userId == request.auth.uid
+        && d.status == 'Submitted'
+        && (!('assignedDepartment' in d) || d.assignedDepartment == 'Unassigned')
+        && (!('adminFeedback' in d) || d.adminFeedback == '')
+        && d.resolutionNote == ''
+        && (!('statusHistory' in d) || (d.statusHistory.size() == 1 && d.statusHistory[0]['status'] == 'Submitted' && d.statusHistory[0]['department'] == 'Unassigned'))
+        && d.createdAt == request.time
+        && d.updatedAt == request.time;
+    }
+
+    // =========================================================================
+    // Collection: /users/{userId} (PII Isolated)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && (incoming().role == 'student' || isAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action: Admin updates role or profile metadata
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'department', 'role'])) ||
+          // Action: User updates own display name or department (cannot escalate role)
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'department']))
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /admins/{adminId} (Trusted RBAC Registry)
+    // =========================================================================
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(adminId)
+        && isValidAdminRecord(incoming(), adminId)
+        && incoming().createdAt == request.time
+        && incoming().grantedBy == request.auth.uid
+        && isAdmin();
+
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /reports/{reportId} (Campus Issue Reports)
+    // =========================================================================
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidInitialReport(incoming())
+        && isValidCampusReport(incoming(), reportId);
+
+      allow update: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidCampusReport(incoming(), reportId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'assignedDepartment', 'adminFeedback', 'resolutionNote', 'statusHistory', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+  }
+}

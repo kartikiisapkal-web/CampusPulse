@@ -1,0 +1,6 @@
+{
+  "name": "CampusPulse",
+  "description": "AI-powered smart campus intelligence platform that collects, analyzes, prioritizes, and resolves campus infrastructure issues with explainable scoring and actionable insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
