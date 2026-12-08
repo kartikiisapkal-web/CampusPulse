@@ -306,8 +306,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<AuthErrorDetail | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
-  const [demoRole, setDemoRole] = useState<UserRole>('admin');
+  const [demoMode, setDemoMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const saved = window.sessionStorage.getItem('campuspulse_demo_role');
+    return saved === 'student' || saved === 'admin';
+  });
+  const [demoRole, setDemoRole] = useState<UserRole>(() => {
+    if (typeof window === 'undefined') return 'admin';
+    const saved = window.sessionStorage.getItem('campuspulse_demo_role');
+    return saved === 'student' ? 'student' : 'admin';
+  });
 
   const pendingOverridesRef = useRef<{ name?: string; department?: string } | undefined>(undefined);
   const popupInFlightRef = useRef(false);
@@ -315,12 +323,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
   const enableDemoMode = useCallback((role: UserRole) => {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem('campuspulse_demo_role', role);
+    }
     setDemoMode(true);
     setDemoRole(role);
     setAuthError(null);
   }, []);
 
   const disableDemoMode = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem('campuspulse_demo_role');
+    }
     setDemoMode(false);
   }, []);
 
@@ -399,6 +413,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authPersistenceReady;
       const cred = await signInWithPopup(auth, googleProvider);
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.removeItem('campuspulse_demo_role');
+      }
       setDemoMode(false);
       setFirebaseUser(cred.user);
       const synced = await syncUserProfile(cred.user);
@@ -419,6 +436,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authPersistenceReady;
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.removeItem('campuspulse_demo_role');
+      }
       setDemoMode(false);
       setFirebaseUser(cred.user);
       const synced = await syncUserProfile(cred.user);
@@ -450,6 +470,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           params.password,
         );
         await updateProfile(cred.user, { displayName: trimmedName });
+        if (typeof window !== 'undefined') {
+          window.sessionStorage.removeItem('campuspulse_demo_role');
+        }
         setDemoMode(false);
         setFirebaseUser(cred.user);
 
@@ -525,6 +548,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     setAuthError(null);
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem('campuspulse_demo_role');
+    }
     setDemoMode(false);
     pendingOverridesRef.current = undefined;
     if (auth.currentUser) {
