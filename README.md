@@ -115,8 +115,9 @@ Total score ranges from **0 to 100 points**:
 Copy `.env.example` to `.env` (never commit `.env` to Git):
 
 ```env
-GEMINI_API_KEY="your_server_side_gemini_api_key"
-APP_URL="http://localhost:3000"
+
+
+APP_URL="https://campuspulse-7064.ai.studio""
 ```
 
 ---
