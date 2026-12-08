@@ -1,7 +1,8 @@
 # CampusPulse — AI-Powered Smart Campus Intelligence Platform
 
 **Chosen Vertical:** Campus  
-**Hackathon Problem Statement:** CampusPulse – AI-powered Smart Campus Intelligence Platform 
+**Hackathon Problem Statement:** CampusPulse – AI-powered Smart Campus Intelligence 
+
 **Live Deployment URL:** https://campuspulse-7064.ai.studio
 
 ---
