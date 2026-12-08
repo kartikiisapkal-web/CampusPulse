@@ -2,7 +2,7 @@
 
 **Chosen Vertical:** Campus  
 **Hackathon Problem Statement:** Campus & Industries – Build Smarter Ecosystems  
-**Live Deployment URL:** `<REPLACE_WITH_YOUR_DEPLOYED_URL>`
+**Live Deployment URL:** https://campuspulse-7064.ai.studio
 
 ---
 
